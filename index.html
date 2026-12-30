@@ -24,7 +24,7 @@
   <script>
     const CONFIG = {
       nomeBolao: "Bolão do Minari",
-      edicao: "Mega da Virada • Fechamento 28/12 e 29/12/2026 (até 23h09)",
+      edicao: "Mega da Virada • Fechamento Final (28/12 e 29/12/2026 até 23h09)",
       inscricoesAbertas: true,    // mude para false quando encerrar as apostas
       premioEstimado: 1000000000, // R$ 1 bilhão
       valorCota: 30,              // R$ 30,00
@@ -33,10 +33,10 @@
       whatsappNumero: "556282573777",
       whatsappExibicao: "+55 62 8257-3777",
 
-      // COLE AQUI O LINK CSV DA PLANILHA GOOGLE (Arquivo > Compartilhar > Publicar na web > CSV)
+      // Opcional: cole aqui o link CSV da Planilha Google para atualizar sem mexer neste arquivo
       googleSheetCsvUrl: "",
 
-      // Jogos registrados (exemplo)
+      // Jogos registrados (exemplo — substitua pelas dezenas reais dos bilhetes)
       jogos: [
         { id: "Jogo #01", tipo: "10 dezenas", dezenas: [4, 10, 17, 23, 33, 41, 45, 51, 56, 59] },
         { id: "Jogo #02", tipo: "9 dezenas",  dezenas: [2, 11, 19, 28, 34, 38, 44, 53, 60] },
@@ -44,29 +44,382 @@
       ]
     };
 
-    // Dados de exemplo (usados apenas se googleSheetCsvUrl estiver vazio)
-    const DADOS_EXEMPLO = [
-      { nome: "Adalberto Silva Moreira", cotas: 1, status: "Pago" },
-      { nome: "Adirson Souza Santos", cotas: 1, status: "Pago" },
-      { nome: "Adolfo Mendes", cotas: 2, status: "Pago" },
-      { nome: "Adriana Almeida Bastos", cotas: 2, status: "Pago" },
-      { nome: "Adriana Silva Andrade", cotas: 2, status: "Pago" },
-      { nome: "Adriano Rocha Martins", cotas: 2, status: "Pago" },
-      { nome: "Ailton Ferreira Junior", cotas: 2, status: "Pago" },
-      { nome: "Ailton Santos Gomes", cotas: 3, status: "Pago" },
-      { nome: "Akemi Kobayashi Oliveira", cotas: 2, status: "Pago" },
-      { nome: "Aleck Zanetti Torres", cotas: 3, status: "Pago" },
-      { nome: "Wender Eduardo Alves Araujo", cotas: 2, status: "Pago" },
-      { nome: "Werley Dias Nogueira", cotas: 1, status: "Pago" },
-      { nome: "Yuri Daniel Azevedo Moura Freitas", cotas: 1, status: "Pago" },
-    ];
+    // Lista oficial dos 367 participantes (Formato: Nome;Cotas)
+    const RAW_PARTICIPANTES = `
+Adalberto S. M.;1
+Adirson S. S.;1
+Adolfo M.;2
+Adriana A. B.;2
+Adriana S. A.;2
+Adriano R. M.;2
+Ailton F. J.;2
+Ailton S. G.;3
+Akemi K. O.;2
+Aleck Z. T.;3
+Alessandra C. G.;1
+Alessandra V. C.;1
+Alex A. M.;3
+Alexandre A. G.;1
+Alexandre P. C.;2
+Aline R.;1
+Allan S. G.;5
+Altamiro A. C.;1
+Aluisio A. A.;1
+Alvaro C. B. R.;3
+Ana C. S. B.;1
+Ana K. V. B.;2
+Ana M. C. D.;1
+Ana M. L.;1
+Ana M. S.;1
+Ana M. S. L.;1
+Andre L. S.;1
+Andrea P. C.;1
+Andreia R. G.;2
+Anikel P. S.;1
+Anna M. T. B.;1
+Antonio A. L.;1
+Aretha L. S.;1
+Ariony C. C.;3
+Artur M. B.;2
+Artur V. B. D.;2
+Aucileide C. G.;1
+Barbara B. C.;1
+Barbara B. D.;1
+Brenda M. A.;1
+Brenilce C. N.;1
+Breyner R.;1
+Bruna S. A.;1
+Bruno A. G.;1
+Bruno D. M.;1
+Bruno R. R.;1
+Camila B. S.;2
+Camila C. S.;1
+Carlos A. M.;3
+Carlos F.;1
+Carlos R. P.;1
+Carmem B. L.;1
+Carolina A. V.;1
+Caroline R. O.;1
+Celso A. M.;1
+Cezio V. O.;1
+Cezira I. M. D.;2
+Cibelle R. S.;2
+Claudio A. A.;2
+Claudio S. B.;3
+Cleia R. R.;1
+Cleide B. L.;1
+Cleonice A.;1
+Cristianne S. L.;1
+Cristina C.;1
+Cristina F. C. M.;1
+Cristina V. S.;1
+Cynthia M. T.;1
+Cynthia T. B.;2
+Daiane F. O.;1
+Daiane S. S. O.;1
+Daniel E. L.;1
+Daniel P. S.;1
+Daniel S. S. (Siq.);1
+Daniel S. S. (Sou.);1
+Daniela M. P.;3
+Danielle A. O.;1
+Darkson A. S.;3
+Debora A. C.;1
+Diego R. N. L.;1
+Diogo J. B. A.;1
+Eduardo F. G.;2
+Egnaldo T. S.;2
+Eliane A. S.;1
+Elizete M. S.;2
+Elmo B. P. M.;1
+Enio L. R.;8
+Erick J. L. M.;2
+Erickson D. O.;3
+Eunice R. P.;1
+Eveline M. C.;3
+Everton J. G.;1
+Ewerton A. B.;1
+Fabio A. R.;1
+Fabio M. C.;1
+Fabio N. M.;2
+Fabio S. M.;2
+Fabricio V. R.;1
+Faustto G. R.;3
+Felipe A. C.;2
+Felipe H.;1
+Felipe M. A.;1
+Felippe C. O.;1
+Fernanda C. F. (Cab.);4
+Fernanda C. F. (Cri.);1
+Fernando A. C.;1
+Fernando C. T.;1
+Fernando F. M.;2
+Fernando S. S.;2
+Flavia F. C.;1
+Flavio A. N.;2
+Flavio H. B.;1
+Francielle M. C.;2
+Francisco A. M.;1
+Francisco C. S.;1
+Frederico X. M.;1
+Gabriela B. C.;1
+Geisa A. C.;1
+Geovana L. R.;1
+Gildasio S. S.;3
+Giovana G. N.;1
+Glaucia F. S.;1
+Guaracy C. S.;3
+Guido M. D.;1
+Guilherme G. R.;1
+Guilherme M. F.;1
+Guilherme N. M.;5
+Guilherme P.;1
+Gustavo B. R.;2
+Gustavo C. V.;2
+Gustavo M. M.;2
+Gustavo R. R.;3
+Harley F. S.;1
+Helena S. M.;1
+Heliton S. L.;1
+Henrique P. Q.;1
+Henrique T. V.;2
+Herika C. C.;1
+Herika S. V. F.;1
+Herlei C. S.;3
+Hugo M. D.;2
+Hugo M. T. M.;1
+Hugo S. S.;5
+Igor A. P.;1
+Ii J. O. R.;1
+Italo P. F.;2
+Ivandenberg D. O.;1
+Jacqueline L. S. F.;1
+Jafa C. J.;1
+Jakson M. A.;1
+Jane L. M.;1
+Jardel L. S.;1
+Jectan E. A.;1
+Jeovana F. S.;1
+Jessica S. F.;1
+Jesus H. M.;1
+Jideao J. V. F.;1
+Joao P.;1
+Joao P. M. C.;2
+Joao V. O.;2
+Joffre L. A.;1
+Joji S. F.;1
+Jonathan L. O.;1
+Jorranes G. D.;1
+José A. A.;1
+Jose F. C. F.;5
+Jose F. L.;1
+Jose N. S.;1
+Jose V. M.;1
+Josiane S. F.;1
+Jossenildo P. S.;2
+Juliana S. A.;2
+Juliana S. P. N.;1
+Julio O. B.;2
+Jurandir A. V.;1
+Karlo A. B.;2
+Katia M. S. D.;2
+Klayton A. S.;1
+Laise C. S.;3
+Leandro A. S.;1
+Leandro C. O.;1
+Leandro M. F.;1
+Leandro M. M.;1
+Leila M. M.;1
+Leiny M. H.;1
+Leonardo F. M.;3
+Leonardo T. C.;2
+Leticia S. B.;2
+Ligia F. K.;5
+Ligia M. G.;9
+Lili L. M.;5
+Liliana L. P.;1
+Livia P. B.;2
+Luana S. T.;1
+Lucas G. F.;1
+Lucas M. S.;1
+Luciana C.;5
+Lucileide A. P.;4
+Lucio H. R. C.;3
+Lucio M. C.;2
+Luiz A. T.;3
+Luiz C. C.;3
+Luiz C. V. R.;1
+Luiz E. S.;1
+Luiz F. M.;2
+Lyana A. P.;1
+Maisa B. M.;1
+Manoel R. S.;1
+Manuela F. A.;1
+Marcela V. H.;1
+Marcella S. M.;1
+Marcia C. R.;7
+Marcia D. B. R.;1
+Marcia P. S. (Sil.);2
+Marcia P. S. (Sou.);1
+Marcio H. F.;2
+Marcio L. M.;1
+Marcione A. B.;1
+Marcos A. O.;4
+Marcos F. S.;5
+Marcos S. A.;2
+Maria A. O.;1
+Maria C. M.;2
+Maria C. P.;2
+Maria C. S. B.;1
+Maria J. R.;1
+Maria L. D. L.;2
+Maria V. M.;5
+Mariana M. N.;1
+Marilda S.;1
+Marina P. A. F.;1
+Marineide M.;2
+Mario A. R.;3
+Marisa S. M.;1
+Marize S. M.;1
+Marli C. M.;1
+Marlo M. O.;1
+Marlus L. T.;5
+Marly R. M.;1
+Mateus R. P.;1
+Matheus C. K.;2
+Micael H. S.;1
+Michelle A. S.;2
+Mileum U. L.;4
+Moises A. A.;1
+Monica A. F.;1
+Morgana S. M.;1
+Murilo A. C.;2
+Murilo B. C.;2
+Murilo S. F.;5
+Myla A. S. A.;1
+Nara A. S. M.;1
+Nathalia G. F.;1
+Nayara N. R.;1
+Nelson R. S.;1
+Nevisson G. S.;1
+Norma L. G.;1
+Orenita F. C.;1
+Osvaldo A. C.;4
+Patricia E.;4
+Patricia M. S.;1
+Patricia V. S.;1
+Patrick P. O.;1
+Paula A. S.;1
+Paula M. L.;1
+Paulo A. S. D.;2
+Paulo C. S.;1
+Paulo E. C. L.;1
+Paulo G. F.;1
+Paulo H. A.;1
+Paulo S. G.;1
+Pedro H. T.;1
+Priscila A.;2
+Rafael C. V.;2
+Rafael L. V.;3
+Rafael M. C.;1
+Rafael M. F.;1
+Rafael S. O.;1
+Rafael T. N.;1
+Raquel P. A.;1
+Regina C. A. G.;1
+Regina K. G.;1
+Regina M. P.;1
+Rejane C. G.;1
+Rejane D. S.;1
+Renan P. E.;2
+Renata B. C.;1
+Renata L. S. G.;1
+Renata M. A.;1
+Renata O. R.;1
+Renata Z. H.;1
+Renato P. F.;1
+Ricarda A. A.;1
+Ricardo N. C.;1
+Ricardo P. M.;3
+Ricky S. A.;1
+Roberta V. O.;2
+Roberto G. S.;1
+Robson B. P.;1
+Rodrigo A. M. (Alv.);2
+Rodrigo A. M. (Amo.);3
+Rodrigo R. O.;1
+Rogerio B. S.;1
+Rogerio E. S.;2
+Rogerio G. C.;3
+Rogerio M. B.;3
+Rogerio S. C.;1
+Romulo O. S.;2
+Ronair M. P.;1
+Rony M. C.;1
+Rui C. B. J.;2
+Samantta C. N.;2
+Saulo M. S.;1
+Savio M. S.;8
+Sebastiao F. P.;1
+Serbio T. T.;3
+Sergio A. T.;1
+Sidnei M. S.;1
+Silmar M. P.;1
+Silvio A. S.;2
+Silvio J. C.;5
+Simone S. P.;1
+Sirlete R. P.;1
+Sky L. M.;2
+Solange A. M.;1
+Soraia C. F.;2
+Soraya C. V.;1
+Stael F. L.;1
+Stefania A. P.;2
+Stella W. K. C.;2
+Susane M. A.;1
+Tadeu C. A.;3
+Tatiane B. S.;3
+Thiago A. G.;5
+Thiago C. F.;2
+Thiago C. M.;1
+Thiago D. A.;3
+Thiago F. M.;1
+Thiago J.;2
+Thiago L. R. F.;1
+Thiago M. A.;1
+Thiago M. N.;3
+Thiago R. S.;1
+Thiago R. V.;2
+Tina W. K.;2
+Tonia C. P.;2
+Tula V. P.;1
+Valdir G. M.;2
+Valquiria S. M.;1
+Vanius C. F.;1
+Vera L. A. P.;1
+Vinicius G. E.;1
+Vinicius L. S.;4
+Vinicius N. T.;2
+Vitor C. V. S.;1
+Viviane E. M.;1
+Viviane S. L. P.;1
+Walkiria N. A.;1
+Wanda L. R.;1
+Wanderlan N. R.;1
+Wanderson L. T.;1
+Wania F. C.;1
+Warley C. C.;1
+Wellington C.;1
+Wender E. A. A.;2
+Werley D. N.;1
+Yuri D. A. M. F.;1
+    `;
   </script>
 
   <!-- HEADER HERO -->
   <header class="bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 text-white border-b-4 border-amber-400">
     <div class="max-w-3xl mx-auto px-4 pt-6 pb-8">
 
-      <!-- Barra superior: Logo + Botão Pix / Contato -->
       <div class="flex items-center justify-between gap-3 mb-5">
         <div class="flex items-center gap-3 min-w-0">
           <!-- LOGOMARCA OFICIAL (SVG) -->
@@ -82,22 +435,18 @@
                 <stop offset="100%" stop-color="#d97706"/>
               </linearGradient>
             </defs>
-            <!-- Fundo e borda dourada -->
             <circle cx="32" cy="32" r="30" fill="url(#emeraldGrad)" stroke="url(#goldGrad)" stroke-width="2.5"/>
             <circle cx="32" cy="32" r="25.5" fill="none" stroke="#fbbf24" stroke-opacity="0.25" stroke-width="1"/>
-            <!-- Trevo sutil ao fundo -->
             <circle cx="32" cy="27" r="6.5" fill="#34d399" fill-opacity="0.14"/>
             <circle cx="26.5" cy="33" r="6.5" fill="#34d399" fill-opacity="0.14"/>
             <circle cx="37.5" cy="33" r="6.5" fill="#34d399" fill-opacity="0.14"/>
             <circle cx="32" cy="38.5" r="6.5" fill="#34d399" fill-opacity="0.14"/>
-            <!-- 3 Esferas da Sorte (Coroa) -->
             <circle cx="22.5" cy="17.5" r="3" fill="url(#goldGrad)"/>
             <circle cx="21.6" cy="16.6" r="0.9" fill="#ffffff" fill-opacity="0.8"/>
             <circle cx="32" cy="14" r="3.6" fill="url(#goldGrad)"/>
             <circle cx="30.9" cy="12.9" r="1.1" fill="#ffffff" fill-opacity="0.85"/>
             <circle cx="41.5" cy="17.5" r="3" fill="url(#goldGrad)"/>
             <circle cx="40.6" cy="16.6" r="0.9" fill="#ffffff" fill-opacity="0.8"/>
-            <!-- Letra M estilizada -->
             <path d="M19 46 L19 25.5 L32 37.5 L45 25.5 L45 46" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
 
@@ -214,7 +563,7 @@
       <!-- Botão Ver Mais -->
       <div id="load-more-wrap" class="hidden text-center pt-2">
         <button onclick="showAllItems()" class="px-5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-100 shadow-sm">
-          Mostrar todos os participantes
+          Mostrar todos os 367 participantes
         </button>
       </div>
 
@@ -313,7 +662,6 @@
         <button onclick="closePixModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
       </div>
 
-      <!-- Seletor de cotas -->
       <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
         <div>
           <div class="text-xs font-semibold text-slate-500">Quantidade de cotas</div>
@@ -326,7 +674,6 @@
         </div>
       </div>
 
-      <!-- Chave Pix -->
       <div class="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200 space-y-2">
         <div class="flex items-center justify-between text-xs">
           <span class="font-bold uppercase tracking-wider text-emerald-800">Chave Pix (<span id="modal-pix-tipo">CPF</span>)</span>
@@ -340,7 +687,6 @@
         </div>
       </div>
 
-      <!-- Botão WhatsApp -->
       <a id="modal-wa-link" href="#" target="_blank" rel="noopener noreferrer"
          class="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-bold text-sm shadow-md transition">
         <span>Enviar Comprovante no WhatsApp</span>
@@ -371,8 +717,25 @@
       const first = parts[0];
       const rest = parts.slice(1)
         .filter(p => !ignore.has(p.toLowerCase()))
-        .map(p => (p.endsWith('.') && p.length <= 3) ? p.toUpperCase() : p[0].toUpperCase() + '.');
+        .map(p => {
+          if (/^\(.*\)$/.test(p)) return p; // preserva diferenciações como (Siq.), (Cab.)
+          if (/^[A-Za-zÀ-ÿ]\.$/.test(p)) return p.toUpperCase();
+          return p[0].toUpperCase() + '.';
+        });
       return [first, ...rest].join(' ');
+    }
+
+    function parseLocalList(rawText) {
+      return rawText
+        .trim()
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => {
+          const [nome, cotas] = line.split(';');
+          return { nome: (nome || '').trim(), cotas: parseInt(cotas, 10) || 1, status: 'Pago' };
+        })
+        .filter(p => p.nome && !p.nome.toUpperCase().startsWith('TOTAL'));
     }
 
     function parseCSV(text) {
@@ -401,11 +764,11 @@
         nome: r[idxNome > -1 ? idxNome : 0] || '',
         cotas: parseInt(r[idxCotas > -1 ? idxCotas : 1], 10) || 1,
         status: idxStatus > -1 ? r[idxStatus] : 'Pago'
-      })).filter(p => p.nome);
+      })).filter(p => p.nome && !p.nome.toUpperCase().startsWith('TOTAL'));
     }
 
     async function loadData() {
-      let raw = DADOS_EXEMPLO;
+      let raw = parseLocalList(RAW_PARTICIPANTES);
       if (CONFIG.googleSheetCsvUrl) {
         try {
           const res = await fetch(CONFIG.googleSheetCsvUrl);
@@ -485,6 +848,7 @@
 
       document.getElementById('counter-label').textContent = `Exibindo ${filtered.length} de ${participants.length} participantes`;
       document.getElementById('load-more-wrap').classList.toggle('hidden', showAll || !!query || filtered.length <= INITIAL_LIMIT);
+      document.querySelector('#load-more-wrap button').textContent = `Mostrar todos os ${filtered.length} participantes`;
 
       const container = document.getElementById('participants-list');
       if (!visible.length) {
@@ -645,7 +1009,6 @@
       });
     }
 
-    // Modal Pix & WhatsApp
     function openPixModal() {
       document.getElementById('pix-modal').classList.remove('hidden');
       updatePixModalUI();
@@ -683,7 +1046,6 @@
       });
     }
 
-    // Exportar Logo PNG 512x512 para usar no grupo do WhatsApp
     function downloadLogoPNG() {
       const svgEl = document.getElementById('brand-logo-svg');
       const clone = svgEl.cloneNode(true);
